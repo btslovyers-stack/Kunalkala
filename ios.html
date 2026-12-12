@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>iOS Demo</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#000000">
+<style>
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { margin:0; height:100%; overflow:hidden; background:#000;
+    font-family:-apple-system,system-ui,"SF Pro Text",Roboto,sans-serif; color:#fff; }
+  #phone { position:fixed; inset:0; max-width:480px; margin:0 auto; overflow:hidden; }
+  .screen { position:absolute; inset:0; display:none; }
+  .screen.on { display:flex; flex-direction:column; }
+  #home { padding:calc(env(safe-area-inset-top) + 40px) 22px calc(env(safe-area-inset-bottom) + 20px); }
+  #clock { text-align:center; font-weight:700; line-height:1; letter-spacing:-2px; text-shadow:0 2px 12px rgba(0,0,0,.25); }
+  #date { text-align:center; font-size:18px; margin-top:8px; opacity:.9; }
+  #greet { text-align:center; margin-top:6px; opacity:.85; font-size:15px; }
+  .grid { display:grid; grid-template-columns:repeat(4,1fr); gap:22px 8px; margin-top:44px; }
+  .app { text-align:center; font-size:12px; cursor:pointer; }
+  .icon { width:62px; height:62px; border-radius:15px; margin:0 auto 6px;
+    display:flex; align-items:center; justify-content:center; font-size:32px;
+    box-shadow:0 2px 8px rgba(0,0,0,.25); }
+  .dock { margin-top:auto; background:rgba(255,255,255,.25); backdrop-filter:blur(20px);
+    -webkit-backdrop-filter:blur(20px); border-radius:28px; padding:14px;
+    display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+  .dock .app span { display:none; }
+  .bar { position:absolute; left:50%; bottom:calc(env(safe-area-inset-bottom) + 6px);
+    transform:translateX(-50%); width:130px; height:5px; border-radius:3px;
+    background:rgba(255,255,255,.8); z-index:9; }
+  .page { background:#f2f2f7; color:#000; }
+  .nav { padding:calc(env(safe-area-inset-top) + 14px) 16px 12px; background:#f2f2f7;
+    display:flex; align-items:center; gap:10px; font-size:17px; }
+  .nav button { background:none; border:0; color:#007aff; font-size:17px; padding:4px; }
+  .nav h1 { margin:0 auto; font-size:17px; padding-right:48px; }
+  .content { flex:1; overflow:auto; padding:8px 16px 60px; }
+  .group { background:#fff; border-radius:12px; margin:14px 0; overflow:hidden; }
+  .row { display:flex; align-items:center; gap:12px; padding:13px 16px;
+    border-bottom:1px solid #e5e5ea; font-size:16px; }
+  .row:last-child { border-bottom:0; }
+  .row label { flex:1; }
+  .profile { padding:16px; gap:14px; }
+  .avatar { width:64px; height:64px; border-radius:50%; background:#c7c7cc center/cover;
+    display:flex; align-items:center; justify-content:center; font-size:30px; color:#fff; }
+  .pname { font-size:20px; font-weight:600; }
+  .psub { font-size:13px; color:#8e8e93; }
+  input[type=text] { border:0; text-align:right; font-size:16px; color:#007aff; width:55%; outline:none; background:none; }
+  input[type=range] { width:55%; }
+  .sw { position:relative; width:51px; height:31px; }
+  .sw input { display:none; }
+  .sw span { position:absolute; inset:0; background:#e5e5ea; border-radius:16px; transition:.2s; }
+  .sw span::after { content:""; position:absolute; top:2px; left:2px; width:27px; height:27px;
+    border-radius:50%; background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.3); transition:.2s; }
+  .sw input:checked + span { background:#34c759; }
+  .sw input:checked + span::after { left:22px; }
+  .walls { display:flex; gap:12px; padding:14px 16px; }
+  .wall { width:52px; height:80px; border-radius:10px; border:3px solid transparent; }
+  .wall.on { border-color:#007aff; }
+  textarea { width:100%; height:60vh; border:0; border-radius:12px; padding:14px; font-size:17px;
+    font-family:inherit; resize:none; outline:none; }
+  .note { font-size:13px; color:#8e8e93; padding:0 6px; }
+</style>
+</head>
+<body>
+<div id="phone">
+
+  <div id="home" class="screen on">
+    <div id="clock"></div>
+    <div id="date"></div>
+    <div id="greet"></div>
+    <div class="grid" id="grid"></div>
+    <div class="dock" id="dock"></div>
+  </div>
+
+  <div id="settings" class="screen page">
+    <div class="nav"><button data-go="home">&lsaquo; Home</button><h1>Settings</h1></div>
+    <div class="content">
+      <div class="group"><div class="row profile">
+        <div class="avatar" id="avatar"></div>
+        <div><div class="pname" id="pname"></div><div class="psub">Profile (sirf is app me)</div></div>
+      </div></div>
+
+      <div class="group">
+        <div class="row"><label>Naam</label><input type="text" id="nameIn" placeholder="Apna naam" maxlength="20"></div>
+        <div class="row"><label>Photo</label><input type="file" id="photoIn" accept="image/*" style="width:55%"></div>
+      </div>
+
+      <div class="group">
+        <div class="row"><label>Clock size</label><input type="range" id="sizeIn" min="40" max="130"></div>
+        <div class="row"><label>24-hour clock</label>
+          <label class="sw"><input type="checkbox" id="h24In"><span></span></label></div>
+      </div>
+
+      <div class="group"><div class="walls" id="walls"></div></div>
+      <div class="note">Ye sirf ek demo hai. Asli Apple ID ya password yahan kabhi mat daalna.</div>
+    </div>
+  </div>
+
+  <div id="notes" class="screen page">
+    <div class="nav"><button data-go="home">&lsaquo; Home</button><h1>Notes</h1></div>
+    <div class="content"><textarea id="noteIn" placeholder="Yahan likho..."></textarea></div>
+  </div>
+
+  <div class="bar" id="homebar"></div>
+</div>
+
+<script>
+const WALLS = [
+  "linear-gradient(160deg,#5b8def,#9b59d0 60%,#f06292)",
+  "linear-gradient(160deg,#0f2027,#2c5364)",
+  "linear-gradient(160deg,#f7971e,#ffd200)",
+  "linear-gradient(160deg,#11998e,#38ef7d)"
+];
+let S = { name:"", photo:"", size:84, h24:false, wall:0, note:"" };
+try { Object.assign(S, JSON.parse(localStorage.getItem("iosdemo") || "{}")); } catch (e) {}
+function save() { try { localStorage.setItem("iosdemo", JSON.stringify(S)); } catch (e) {} }
+
+const $ = id => document.getElementById(id);
+function go(id) {
+  document.querySelectorAll(".screen").forEach(s => s.classList.toggle("on", s.id === id));
+  $("phone").style.background = id === "home" ? WALLS[S.wall] : "#f2f2f7";
+}
+
+const APPS = [
+  { n:"Hackios", e:"\uD83D\uDCF0", c:"#ff6600", f:() => location.href = "index.html" },
+  { n:"Settings", e:"\u2699\uFE0F", c:"#8e8e93", f:() => go("settings") },
+  { n:"Notes", e:"\uD83D\uDCDD", c:"#ffcc00", f:() => go("notes") }
+];
+function mkApp(a, label) {
+  const d = document.createElement("div");
+  d.className = "app";
+  d.innerHTML = '<div class="icon" style="background:' + a.c + '">' + a.e + '</div><span>' + a.n + '</span>';
+  d.onclick = a.f;
+  return d;
+}
+APPS.forEach(a => $("grid").appendChild(mkApp(a)));
+APPS.forEach(a => $("dock").appendChild(mkApp(a)));
+
+function tick() {
+  const d = new Date();
+  let h = d.getHours(), m = String(d.getMinutes()).padStart(2, "0");
+  if (!S.h24) h = h % 12 || 12; else h = String(h).padStart(2, "0");
+  $("clock").textContent = h + ":" + m;
+  $("clock").style.fontSize = S.size + "px";
+  $("date").textContent = d.toLocaleDateString(undefined, { weekday:"long", day:"numeric", month:"long" });
+  $("greet").textContent = S.name ? "Hello, " + S.name + "!" : "";
+}
+
+function paintProfile() {
+  $("pname").textContent = S.name || "Tumhara Naam";
+  const a = $("avatar");
+  if (S.photo) { a.style.backgroundImage = "url(" + S.photo + ")"; a.textContent = ""; }
+  else { a.style.backgroundImage = ""; a.textContent = (S.name || "?").charAt(0).toUpperCase(); }
+}
+
+$("nameIn").value = S.name;
+$("nameIn").oninput = e => { S.name = e.target.value; save(); paintProfile(); tick(); };
+$("sizeIn").value = S.size;
+$("sizeIn").oninput = e => { S.size = +e.target.value; save(); tick(); };
+$("h24In").checked = S.h24;
+$("h24In").onchange = e => { S.h24 = e.target.checked; save(); tick(); };
+$("noteIn").value = S.note;
+$("noteIn").oninput = e => { S.note = e.target.value; save(); };
+
+$("photoIn").onchange = e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement("canvas");
+      c.width = c.height = 200;
+      const s = Math.min(img.width, img.height);
+      c.getContext("2d").drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, 200, 200);
+      S.photo = c.toDataURL("image/jpeg", 0.8);
+      save(); paintProfile();
+    };
+    img.src = r.result;
+  };
+  r.readAsDataURL(f);
+};
+
+WALLS.forEach((w, i) => {
+  const d = document.createElement("div");
+  d.className = "wall" + (i === S.wall ? " on" : "");
+  d.style.background = w;
+  d.onclick = () => {
+    S.wall = i; save();
+    document.querySelectorAll(".wall").forEach((x, j) => x.classList.toggle("on", j === i));
+  };
+  $("walls").appendChild(d);
+});
+
+document.querySelectorAll("[data-go]").forEach(b => b.onclick = () => go(b.dataset.go));
+$("homebar").onclick = () => go("home");
+
+paintProfile(); tick(); go("home");
+setInterval(tick, 1000);
+</script>
+</body>
+</html>
