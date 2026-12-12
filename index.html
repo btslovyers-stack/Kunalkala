@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Hackios</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Hackios">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#ff6600">
+<style>
+  :root { --bg:#f6f6ef; --card:#fff; --text:#1c1c1e; --sub:#6b6b70; --accent:#ff6600; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#111; --card:#1c1c1e; --text:#f2f2f7; --sub:#98989f; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:-apple-system,system-ui,Segoe UI,Roboto,sans-serif;
+         background:var(--bg); color:var(--text);
+         padding-top:env(safe-area-inset-top); padding-bottom:env(safe-area-inset-bottom); }
+  header { position:sticky; top:0; background:var(--accent); color:#fff;
+           padding:14px 16px; font-size:20px; font-weight:700;
+           display:flex; justify-content:space-between; align-items:center; }
+  header button { background:rgba(255,255,255,.25); color:#fff; border:0;
+                  border-radius:8px; padding:6px 12px; font-size:14px; }
+  .tabs { display:flex; gap:8px; padding:10px 12px; overflow-x:auto; }
+  .tabs button { border:0; border-radius:20px; padding:8px 16px; background:var(--card);
+                 color:var(--text); font-size:14px; white-space:nowrap; }
+  .tabs button.on { background:var(--accent); color:#fff; }
+  .story { background:var(--card); margin:8px 12px; padding:12px 14px; border-radius:12px; }
+  .story a { color:var(--text); text-decoration:none; font-weight:600; line-height:1.35; }
+  .meta { color:var(--sub); font-size:13px; margin-top:6px; }
+  .meta a { color:var(--accent); font-weight:500; }
+  .msg { text-align:center; color:var(--sub); padding:30px; }
+</style>
+</head>
+<body>
+<header>Hackios <button id="refresh">Refresh</button></header>
+<div class="tabs" id="tabs"></div>
+<div id="list"><div class="msg">Loading...</div></div>
+
+<script>
+const API = "https://hacker-news.firebaseio.com/v0/";
+const FEEDS = { top:"Top", new:"New", best:"Best", ask:"Ask", show:"Show" };
+let feed = "top";
+
+const tabs = document.getElementById("tabs");
+const list = document.getElementById("list");
+
+function drawTabs() {
+  tabs.innerHTML = "";
+  for (const key in FEEDS) {
+    const b = document.createElement("button");
+    b.textContent = FEEDS[key];
+    if (key === feed) b.className = "on";
+    b.onclick = () => { feed = key; drawTabs(); load(); };
+    tabs.appendChild(b);
+  }
+}
+
+function ago(t) {
+  const m = Math.floor((Date.now()/1000 - t) / 60);
+  if (m < 60) return m + "m ago";
+  if (m < 1440) return Math.floor(m/60) + "h ago";
+  return Math.floor(m/1440) + "d ago";
+}
+
+async function load() {
+  list.innerHTML = '<div class="msg">Loading...</div>';
+  try {
+    const ids = await (await fetch(API + feed + "stories.json")).json();
+    const items = await Promise.all(
+      ids.slice(0, 30).map(id => fetch(API + "item/" + id + ".json").then(r => r.json()))
+    );
+    list.innerHTML = "";
+    for (const s of items) {
+      if (!s) continue;
+      const url = s.url || ("https://news.ycombinator.com/item?id=" + s.id);
+      const div = document.createElement("div");
+      div.className = "story";
+      const a = document.createElement("a");
+      a.href = url; a.target = "_blank"; a.rel = "noopener";
+      a.textContent = s.title;
+      const meta = document.createElement("div");
+      meta.className = "meta";
+      meta.append((s.score || 0) + " pts | " + (s.by || "?") + " | " + ago(s.time) + " | ");
+      const c = document.createElement("a");
+      c.href = "https://news.ycombinator.com/item?id=" + s.id;
+      c.target = "_blank"; c.rel = "noopener";
+      c.textContent = (s.descendants || 0) + " comments";
+      meta.appendChild(c);
+      div.append(a, meta);
+      list.appendChild(div);
+    }
+  } catch (e) {
+    list.innerHTML = '<div class="msg">Internet check karo, phir Refresh dabao.</div>';
+  }
+}
+
+document.getElementById("refresh").onclick = load;
+drawTabs();
+load();
+</script>
+</body>
+</html>
